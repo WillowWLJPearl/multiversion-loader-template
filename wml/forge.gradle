@@ -1,0 +1,28 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+    id 'net.minecraftforge.renamer' version '1.1.8' apply false
+}
+def legacy = gradle.wmlTarget.java < 21
+if (legacy) apply plugin: 'net.minecraftforge.renamer'
+apply from: 'wml/common.gradle'
+minecraft {
+    mappings channel: 'official', version: project.mc
+}
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+}
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${mc}-${gradle.wmlTarget.forge}".toString())
+}
+
+// Before Minecraft 1.20.5, production Forge expects SRG names.
+if (legacy) {
+    tasks.named('jar', Jar) { archiveClassifier = 'unobfuscated' }
+    renamer.mappings.from minecraft.dependency.toSrgFile
+    renamer.classes(tasks.named('jar', Jar)) { archiveClassifier = '' }
+    tasks.named('renameJar') { javaLauncher.set(project.javaToolchains.launcherFor(project.java.toolchain)) }
+    tasks.named('assemble') { dependsOn 'renameJar' }
+}
