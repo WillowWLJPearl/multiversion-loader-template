@@ -1,0 +1,16 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+apply from: 'wml/common.gradle'
+minecraft {
+    mappings channel: 'official', version: project.mc
+}
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+}
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${mc}-${gradle.wmlTarget.forge}".toString())
+}

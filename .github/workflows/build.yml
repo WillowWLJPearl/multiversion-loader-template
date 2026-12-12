@@ -15,12 +15,22 @@ jobs:
       matrix:
         loader: [fabric, neoforge]
         mc: ['1.21.1', '26.3']
+        include:
+          - {loader: forge, mc: '1.14.4'}
+          - {loader: forge, mc: '1.16.5'}
+          - {loader: forge, mc: '1.19.2'}
+          - {loader: forge, mc: '1.20.1'}
+          - {loader: forge, mc: '1.20.6'}
+          - {loader: forge, mc: '1.21'}
+          - {loader: quilt, mc: '1.14.4'}
+          - {loader: quilt, mc: '1.18.2'}
+          - {loader: quilt, mc: '1.19.2'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ matrix.mc == '1.21.1' && '21' || '25' }}
+          java-version: ${{ matrix.mc == '26.3' && '25' || '21' }}
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.0'
@@ -30,7 +40,13 @@ jobs:
           jars=(build/${{ matrix.loader }}/${{ matrix.mc }}/libs/*.jar)
           test -s "${jars[0]}"
           jar tf "${jars[0]}" > "$RUNNER_TEMP/entries"
-          grep -Ex '(fabric.mod.json|META-INF/neoforge.mods.toml)' "$RUNNER_TEMP/entries"
+          case "${{ matrix.loader }}" in
+            forge) metadata=META-INF/mods.toml ;;
+            quilt) metadata=quilt.mod.json ;;
+            fabric) metadata=fabric.mod.json ;;
+            neoforge) metadata=META-INF/neoforge.mods.toml ;;
+          esac
+          grep -Fx "$metadata"  "$RUNNER_TEMP/entries"
       - uses: actions/upload-artifact@v4
         if: vars.WML_UPLOAD_JARS == 'true'
         with:
