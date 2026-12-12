@@ -37,3 +37,19 @@ if (legacy) {
     tasks.named('renameJar') { javaLauncher.set(project.javaToolchains.launcherFor(project.java.toolchain)) }
     tasks.named('assemble') { dependsOn 'renameJar' }
 }
+
+// The Gradle daemon and compiler may use a newer JVM than the game.
+// LaunchWrapper on Minecraft <= 1.12.2 in particular requires Java 8.
+// Configure only game runs; Mavenizer and the renamer keep their own JDKs.
+def gameJava = JavaLanguageVersion.of(gradle.wmlTarget.java as int)
+def gameLauncher = javaToolchains.launcherFor {
+    languageVersion = gameJava
+}
+tasks.withType(JavaExec).configureEach {
+    if (name in ['runClient', 'runServer']) {
+        javaLauncher.set(gameLauncher)
+        doFirst {
+            logger.lifecycle("WML game JVM: " + javaLauncher.get().metadata.languageVersion + " (" + javaLauncher.get().executablePath.asFile + ")")
+        }
+    }
+}
