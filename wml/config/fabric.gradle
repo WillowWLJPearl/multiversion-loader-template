@@ -107,7 +107,7 @@ tasks.named('processResources') {
     }
 }
 def legacy = mc == '1.8.9'
-def screen = legacy || mc == '1.14.4' ? 'net.minecraft.client.gui.screen.Screen' : 'net.minecraft.client.gui.screens.Screen'
+def screen = legacy || (quilt && mc == '1.14.4') ? 'net.minecraft.client.gui.screen.Screen' : 'net.minecraft.client.gui.screens.Screen'
 def menu = o.ge('1.16.4') ? 'com.terraformersmc.modmenu.api' : 'io.github.prospector.modmenu.api'
 def factories = [cloth:['me.shedaniel.clothconfig2.api.ConfigBuilder','ClothPanel'],
                  yacl:['dev.isxander.yacl3.api.YetAnotherConfigLib','YaclPanel']]

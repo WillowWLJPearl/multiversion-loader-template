@@ -56,7 +56,12 @@ def tokens = [mod_id:mod_id, mod_name:mod_name, mod_version:mod_version, mc:mc]
 // Older template copies can still have a handwritten NeoForge initializer.
 def existingNeo = loader == 'neoforge' && !earlyNeo && file('src/neoforge/java/dev/example/NeoMod.java').exists()
 if (existingNeo && file('mod-config.json').exists()) {
-    throw new GradleException('Move NeoMod.java initialization into the shared initializer and remove the old NeoMod.java before enabling generated settings.')
+    def old = file('src/neoforge/java/dev/example/NeoMod.java').text.replaceAll(/\s+/, '')
+    if (!(old ==~ /packagedev\.example;importnet\.neoforged\.fml\.common\.Mod;@Mod\("[a-z0-9_]+"\)publicfinalclassNeoMod\{publicNeoMod\(\)\{Example\.init\(\);\}\}/)) {
+        throw new GradleException('Move custom NeoMod.java initialization into the shared initializer and remove the old NeoMod.java before enabling generated settings.')
+    }
+    sourceSets.main.java.exclude('dev/example/NeoMod.java')
+    existingNeo = false
 }
 if (!existingNeo && loader in ['forge','quilt','neoforge']) {
     tokens.mod_group = mod_group

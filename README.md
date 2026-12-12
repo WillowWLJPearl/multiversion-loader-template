@@ -5,7 +5,7 @@ Build a Minecraft Java mod for Fabric, NeoForge, Forge and Quilt from a shared s
 ## Start a mod
 
 1. Use **Use this template** on GitHub, or copy the checkout including `.github` into a fresh Git repository without the original `.git` directory.
-2. Edit `gradle.properties`. Replace `examplemod` in the NeoForge annotation with your mod ID. When renaming the Java package, also update the Fabric entrypoint in `src/fabric/resources/fabric.mod.json`.
+2. Edit `gradle.properties`. Edit `mod-config.json` for client settings. When renaming the Java package, also update the Fabric entrypoint in `src/fabric/resources/fabric.mod.json`.
 3. Use the included Gradle 9.8.0 wrapper (Windows users can run `gradlew.bat`) with JDK 21 for 1.x or JDK 25 for 26.x. ForgeGradle also needs JDK 25 installed for its Mavenizer. Import the root as a Gradle project. Set the default target in `gradle.properties` and refresh the IDE after changing it.
 4. Configure automatic updates below.
 
@@ -17,6 +17,43 @@ Build a Minecraft Java mod for Fabric, NeoForge, Forge and Quilt from a shared s
 ```
 
 Look in `build/<loader>/<mc>/libs`. [The target list](wml/targets.json) pins dependencies. The build workflow checks representative versions. Intermediate versions include beta dependencies and need testing. Adding a target requires checking its loader plugins, Java requirements and Minecraft API changes.
+
+## One file for client settings
+
+Edit [mod-config.json](mod-config.json) in the project root. Build or refresh Gradle after editing. WML generates Java getters, storage and the applicable menu hooks. The same file works across targets. Run `./gradlew -Ploader=fabric -Pmc=1.21.1 wmlInfo` to see which settings and integrations were selected. Remove the file to disable generation.
+
+```json
+{
+  "title": "Willow's settings",
+  "prefer": "yacl",
+  "settings": [
+    {"key":"showHints", "group":"display", "label":"Show hints", "default":true},
+    {"key":"hintSeconds", "label":"Duration", "description":"Seconds per hint", "default":5, "min":1, "max":30},
+    {"key":"glow", "default":0.5, "min":0.0, "max":1.0, "since":"1.21.1"},
+    {"key":"prefix", "default":"Info", "loaders":["fabric","quilt"]}
+  ]
+}
+```
+
+Read a value from your client code where the setting takes effect. For example, with `mod_id=examplemod` use `wml.mod_examplemod.Settings.get_showHints()`. Read again to pick up saved changes. The example settings have no gameplay effects until you use them.
+
+- Give each setting a unique key beginning with a lowercase ASCII letter, then letters, numbers or underscores. Group names use lowercase letters, digits and underscores and start with a letter. The default group is `general`.
+- The default determines the type. Both integer and decimal settings need inclusive bounds. Use a decimal point in the default for floating-point values.
+- Combine inclusive `since`, `until`, `loaders` and `feature` (the feature directory name) to control availability. Excluded settings disappear from the UI and registration. Their getters return the default so shared code still compiles.
+- Keep keys and groups stable between releases. Changing them can reset player preferences. This is client configuration. Server rules and multiplayer synchronization require separate code.
+
+| Target | Generated integration |
+| --- | --- |
+| Fabric and Quilt | UTF-8 `config/<mod_id>-client.properties` on first access. Targets in [menus.json](wml/config/menus.json) also get the Mod Menu hook, usable by compatible consumers such as Mod Settings. |
+| Fabric 1.8.9 | Legacy Mod Menu with a built-in editor. |
+| Fabric and Quilt with modern Mod Menu | Cloth Config by default, then YACL 3 where listed. Set `"prefer":"yacl"` to reverse that order. From 1.19.3 a built-in editor is the fallback. Earlier standard Mod Menu targets need Cloth for a screen. |
+| Forge through 1.12.2 | Forge `.cfg` file and native GuiConfig factory. |
+| Later Forge and NeoForge 1.20.1 | ForgeConfigSpec client TOML for spec readers such as Configured and Forge Config Screens. From 1.19.3 a built-in editor yields to recognized editors. |
+| NeoForge 1.20.2 and newer | ModConfigSpec client TOML with native ConfigurationScreen from 1.21.1. |
+
+The build resolves optional Fabric APIs for compilation. Players install compatible menu mods and their dependencies separately. Quilt uses Fabric-compatible APIs where available. Pinned dependencies are build candidates, and compatibility depends on the installed versions. A shortcut to a supported menu inherits its settings. Tools with unrelated APIs need their own adapter. With no supported menu, edit the config file and restart.
+
+Downstream updates leave `mod-config.json` alone. Existing projects can copy the example after updating `wml/`. The original example NeoForge initializer is automatically excluded when settings are enabled. Move any custom initialization into the shared initializer before removing a modified NeoMod.java. With custom loader entrypoints, handle the generated spec or factory registration yourself.
 
 ## Minecraft 1.7.10 through 26.4
 
@@ -45,7 +82,7 @@ The catalog follows [Fabric](https://meta.fabricmc.net/v2/versions/game), [Legac
 
 Forge through 1.12.2 uses FML event handlers and `mcmod.info`. Minecraft 1.7.10 uses the older `cpw.mods.fml` package. NeoForge 1.20.1 uses its original Forge-compatible API, a generated adapter and `src/neoforge-1201` in place of `src/neoforge`. On 1.20.2 through 1.20.4 the resource processor emits `META-INF/mods.toml`.
 
-Forge and Quilt generate their adapters under the target build directory. Set `wml_initializer=com.yourmod.Common` in `gradle.properties` to call your own public static `Common.init()`. The default is `dev.example.Example.init()`. Quilt uses Quilt Loader's built-in `main` hook with its bundled `ModInitializer` interface and a native `quilt.mod.json`. No Quilt Standard Libraries dependency is required.
+Forge, NeoForge and Quilt generate their adapters under the target build directory. Set `wml_initializer=com.yourmod.Common` in `gradle.properties` to call your own public static `Common.init()`. The default is `dev.example.Example.init()`. Quilt uses Quilt Loader's built-in `main` hook with its bundled `ModInitializer` interface and a native `quilt.mod.json`. No Quilt Standard Libraries dependency is required.
 
 To provide your own Forge and Quilt metadata and entrypoints, pass `-Pwml_custom_adapter` and add them under the selected loader's source root. Keep loader-specific API calls in those roots. For old releases, shared Java must compile with the corresponding release level (8, 16, 17 or 21). Use feature manifests to exclude newer APIs. An older build cannot backport a shared class automatically.
 

@@ -64,12 +64,13 @@ final class ClientConfig {
     apply from: 'wml/config/basic-panel.gradle'
 }
 def language = o.rows.collectEntries { r -> [("${mod_id}.config.$r.key".toString()):r.label] }
-def path = "assets/${mod_id}/lang/en_us.json".toString()
+def langPath = "assets/${mod_id}/lang/en_us.json".toString()
 tasks.named('processResources') {
     inputs.properties(language)
     doLast {
-        def f = new File(destinationDir,path)
-        def original = f.exists() ? new groovy.json.JsonSlurper().parse(f) : [:]
+        def f = new File(destinationDir,langPath)
+        def input = sourceSets.main.resources.matching { include langPath }.files.find { it.isFile() }
+        def original = input ? new groovy.json.JsonSlurper().parse(input) : [:]
         f.parentFile.mkdirs()
         f.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(language + original))+'\n','UTF-8')
     }
