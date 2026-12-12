@@ -67,14 +67,14 @@ spec.dependencies.each { d ->
     FileChannel.open(new File(repoDir, 'resolve.lock').toPath(), StandardOpenOption.CREATE,
                      StandardOpenOption.WRITE).withCloseable { channel ->
         channel.lock().withCloseable {
-            def remote = "https://github.com/$repo.git"
+            def remote = "https://github.com/" + repo + ".git"
             if (!new File(checkout, '.git').isDirectory()) {
                 check(!offline, "no cached checkout for $repo in offline mode")
                 git(checkout, ['init','--quiet'])
                 git(checkout, ['remote','add','origin',remote])
             }
             git(checkout, ['check-ref-format', '--branch', branch])
-            check(git(checkout, ['remote','get-url','origin']) == remote, "unexpected cached remote for $repo")
+            check(git(checkout, ['config','--get','remote.origin.url']) == remote, "unexpected cached remote for $repo")
             def revision = d.revision?.toLowerCase(Locale.ROOT)
             def ref = revision ? "refs/wml/revisions/$revision" : "refs/wml/branches/$branch"
             if (!offline) {
@@ -106,6 +106,7 @@ spec.dependencies.each { d ->
             def marker = new File(output, 'complete')
             def build = new File(checkout, "build/$loader/$mc/wml-export")
             if (!marker.isFile() || refresh) {
+                marker.delete()
                 def javaExe = new File(System.getProperty('java.home'), 'bin/java' +
                     (System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ? '.exe' : ''))
                 def args = [javaExe.absolutePath,'-classpath',wrapper.absolutePath,'org.gradle.wrapper.GradleWrapperMain',
