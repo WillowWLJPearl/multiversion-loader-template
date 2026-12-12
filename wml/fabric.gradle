@@ -1,4 +1,4 @@
-plugins { id 'net.fabricmc.fabric-loom' version '1.17.21' }
+plugins { id 'net.fabricmc.fabric-loom' version '1.19.7' }
 apply from: 'wml/common.gradle'
 dependencies {
     minecraft "com.mojang:minecraft:${mc}"

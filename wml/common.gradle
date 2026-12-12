@@ -31,19 +31,27 @@ while (included.entrySet().removeIf { e ->
     (e.value.requires ?: []).any { !included.containsKey(it) }
 }) { }
 def roots = ['src'] + included.keySet().collect { "features/$it" }
+def earlyNeo = loader == 'neoforge' && mc == '1.20.1'
+def oldFml = loader == 'forge' && gradle.wmlTarget.forge.tokenize('.')[0].toInteger() < 25
 roots.each { root ->
     ['main', loader].each { side ->
+        if (earlyNeo && root == 'src' && side == 'neoforge') {
+            sourceSets.main.java.srcDir('src/neoforge-1201/java')
+            sourceSets.main.resources.srcDir('src/neoforge-1201/resources')
+            return
+        }
         sourceSets.main.java.srcDir("${root}/${side}/java")
         sourceSets.main.resources.srcDir("${root}/${side}/resources")
     }
 }
 def tokens = [mod_id:mod_id, mod_name:mod_name, mod_version:mod_version, mc:mc]
-if (loader in ['forge','quilt']) {
+if (earlyNeo || loader in ['forge','quilt']) {
     tokens.mod_group = mod_group
-    tokens.forge_major = gradle.wmlTarget.forge?.tokenize('.')?.first() ?: ''
+    tokens.forge_major = earlyNeo ? '47' : gradle.wmlTarget.forge?.tokenize('.')?.first() ?: ''
     if (!project.hasProperty('wml_custom_adapter')) {
-        def adapter = file("wml/adapters/$loader")
-        def substitutions = [mod_id:mod_id, initializer:findProperty('wml_initializer') ?: 'dev.example.Example']
+        def kind = earlyNeo ? 'forge' : (oldFml ? 'fml' : loader)
+        def adapter = file("wml/adapters/$kind")
+        def substitutions = [mod_version:mod_version, fml:mc == '1.7.10' ? 'cpw.mods.fml' : 'net.minecraftforge.fml', mod_id:mod_id, initializer:findProperty('wml_initializer') ?: 'dev.example.Example']
         def generate = tasks.register('generateWmlEntry', Sync) {
             inputs.properties(substitutions)
             from(new File(adapter, 'java')) { expand(substitutions) }
@@ -55,7 +63,13 @@ if (loader in ['forge','quilt']) {
 }
 tasks.named('processResources') {
     inputs.properties(tokens)
-    filesMatching(['quilt.mod.json', 'META-INF/mods.toml', 'fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(tokens) }
+    if (loader == 'neoforge' && mc in ['1.20.2','1.20.3','1.20.4']) {
+        filesMatching('META-INF/neoforge.mods.toml') {
+            name = 'mods.toml'
+            filter { line -> line.replace('type="required"', 'mandatory=true') }
+        }
+    }
+    filesMatching(['mcmod.info', 'quilt.mod.json', 'META-INF/mods.toml', 'fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(tokens) }
 }
 tasks.register('wmlInfo') {
     def summary = "${loader} ${mc} features: ${included.keySet()}"
