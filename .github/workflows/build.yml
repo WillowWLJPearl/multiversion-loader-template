@@ -3,6 +3,11 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  sync-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash wml/test-sync.sh
   build:
     runs-on: ubuntu-latest
     strategy:
@@ -20,8 +25,16 @@ jobs:
         with:
           gradle-version: '9.6.0'
       - run: gradle -Pmc=${{ matrix.mc }} -Ploader=${{ matrix.loader }} wmlInfo build
+      - name: Check packaged mod
+        run: |
+          jars=(build/${{ matrix.loader }}/${{ matrix.mc }}/libs/*.jar)
+          test -s "${jars[0]}"
+          jar tf "${jars[0]}" > "$RUNNER_TEMP/entries"
+          grep -Ex '(fabric.mod.json|META-INF/neoforge.mods.toml)' "$RUNNER_TEMP/entries"
       - uses: actions/upload-artifact@v4
+        if: vars.WML_UPLOAD_JARS == 'true'
         with:
+          retention-days: 3
           name: mod-${{ matrix.loader }}-${{ matrix.mc }}
           path: build/${{ matrix.loader }}/${{ matrix.mc }}/libs/*.jar
           if-no-files-found: error

@@ -54,3 +54,7 @@ git diff --cached -- wml
 ```
 
 This stages the update only. Commit after review. Local Git needs access to the private repository.
+
+## CI outputs
+
+Set the Actions repository variable `WML_UPLOAD_JARS` to `true` for three-day artifact uploads when storage is available. The builds and JAR checks run without uploads by default.
