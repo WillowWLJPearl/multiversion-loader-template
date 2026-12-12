@@ -37,7 +37,11 @@ jobs:
       - run: gradle -Pmc=${{ matrix.mc }} -Ploader=${{ matrix.loader }} wmlInfo build
       - name: Check packaged mod
         run: |
-          jars=(build/${{ matrix.loader }}/${{ matrix.mc }}/libs/*.jar)
+          shopt -s nullglob
+          jars=()
+          for f in build/${{ matrix.loader }}/${{ matrix.mc }}/libs/*.jar; do
+            if [[ "$f" != *-unobfuscated.jar ]]; then jars+=("$f"); fi
+          done
           test -s "${jars[0]}"
           jar tf "${jars[0]}" > "$RUNNER_TEMP/entries"
           case "${{ matrix.loader }}" in
@@ -46,11 +50,13 @@ jobs:
             fabric) metadata=fabric.mod.json ;;
             neoforge) metadata=META-INF/neoforge.mods.toml ;;
           esac
-          grep -Fx "$metadata"  "$RUNNER_TEMP/entries"
+          grep -Fx "$metadata" "$RUNNER_TEMP/entries"
       - uses: actions/upload-artifact@v4
         if: vars.WML_UPLOAD_JARS == 'true'
         with:
           retention-days: 3
           name: mod-${{ matrix.loader }}-${{ matrix.mc }}
-          path: build/${{ matrix.loader }}/${{ matrix.mc }}/libs/*.jar
+          path: |
+            build/${{ matrix.loader }}/${{ matrix.mc }}/libs/*.jar
+            !**/*-unobfuscated.jar
           if-no-files-found: error

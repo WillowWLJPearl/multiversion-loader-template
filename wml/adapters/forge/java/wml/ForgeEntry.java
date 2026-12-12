@@ -1,4 +1,4 @@
-package wml;
+package wml.mod_${mod_id};
 
 import net.minecraftforge.fml.common.Mod;
 
