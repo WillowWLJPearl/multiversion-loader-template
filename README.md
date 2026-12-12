@@ -132,3 +132,15 @@ This stages the update only. Commit after review. Local Git needs access to the 
 ## CI outputs
 
 Set the Actions repository variable `WML_UPLOAD_JARS` to `true` for three-day artifact uploads when storage is available. The builds and JAR checks run without uploads by default.
+
+## GitHub source mod dependencies
+
+Create `wml-dependencies.json` in the project root (separate from client settings):
+
+```json
+{"dependencies":[{"repository":"owner/library","branch":"main","required":true,"modId":"librarymod"}]}
+```
+
+WML resolves trusted GitHub source repositories during settings evaluation, using the same Minecraft and loader target. The dependency must be a WML project with matching target pins and the `wmlExportDependency` task. Branches refresh on every online Gradle invocation; use an optional full 40-character `revision` to pin builds, or `--offline` to use cached refs and artifacts. `--refresh-dependencies` rebuilds the source artifact. Git must be installed. For private repositories use configured Git credentials or set the environment variable `WML_DEPENDENCY_TOKEN` to a read-only Contents token (the sync token `WML_READ_TOKEN` is a fallback if it has access). In CI expose the secret to the Gradle build step. Do not commit credentials. Only depend on repositories you trust: their Gradle build scripts execute locally.
+
+The loader uses the appropriate remapped or named JAR for development and adds mod metadata automatically. Production dependency JARs are copied separately into `build/<loader>/<mc>/dependency-mods` during assemble; install them alongside the consumer, not inside it. The dependency itself is not shaded. `required:false` makes runtime metadata optional, but the dependency still builds for development. Direct source dependencies only in this initial implementation; transitive source dependencies fail with an explicit error. Source resolution can occur even for IDE import and dry runs. Loader-specific runtime discovery must be validated on the actual targets.
