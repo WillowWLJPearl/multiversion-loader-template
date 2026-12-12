@@ -53,3 +53,20 @@ tasks.withType(JavaExec).configureEach {
         }
     }
 }
+
+// Forge 26.4's classpath locator discovers each metadata-bearing path
+// separately. Gradle's separate classes and resources directories therefore
+// produce a mod with metadata but no @Mod classes. Use the complete named
+// mod JAR as the runtime source on this generation of Forge.
+if (wmlOptions.compare(mc, '26.4') >= 0) {
+    def main = sourceSets.main
+    def modJar = tasks.named('jar', Jar)
+    // Keep every dependency, but replace the loose main outputs with the JAR.
+    main.runtimeClasspath = files(modJar.flatMap { it.archiveFile }) +
+                            (main.runtimeClasspath - main.output)
+    tasks.withType(JavaExec).configureEach {
+        if (name in ['runClient', 'runServer']) {
+            dependsOn modJar
+        }
+    }
+}
