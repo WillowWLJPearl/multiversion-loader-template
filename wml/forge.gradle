@@ -23,5 +23,6 @@ if (legacy) {
     tasks.named('jar', Jar) { archiveClassifier = 'unobfuscated' }
     renamer.mappings.from minecraft.dependency.toSrgFile
     renamer.classes(tasks.named('jar', Jar)) { archiveClassifier = '' }
+    tasks.named('renameJar') { javaLauncher.set(project.javaToolchains.launcherFor(project.java.toolchain)) }
     tasks.named('assemble') { dependsOn 'renameJar' }
 }

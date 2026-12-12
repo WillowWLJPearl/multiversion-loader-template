@@ -28,6 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
+        if: matrix.loader == 'forge'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: ${{ matrix.mc == '26.3' && '25' || '21' }}
