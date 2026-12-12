@@ -55,7 +55,7 @@ final class ClientConfig {
     static void register(${context ? clazz : 'net.minecraftforge.fml.ModLoadingContext'} context) {
         // Allow spec-based editors to provide their own richer screen.
         for (String id : new String[]{"configured", "forgeconfigscreens", "recs", "configworkshop"}) {
-            if (ModList.get().isLoaded(id)) return;
+            if (ModList.${o.ge('26.1') ? '' : 'get().'}isLoaded(id)) return;
         }
         context.registerExtensionPoint(ConfigScreenFactory.class, () -> new ConfigScreenFactory((game, parent) -> new BasicPanel(parent)));
     }
