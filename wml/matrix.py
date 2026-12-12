@@ -6,9 +6,9 @@ from pathlib import Path
 TARGETS = json.loads(Path(__file__).with_name("targets.json").read_text())
 LOADERS = ("fabric", "forge", "neoforge", "quilt")
 CHECKS = {
-    "fabric": ("1.7.10", "1.14", "1.21.1", "26.4"),
-    "forge": ("1.7.10", "26.4"),
-    "neoforge": ("1.20.1", "26.4"),
+    "fabric": ("1.8.9", "1.14.4", "1.16.5", "1.21.1", "26.4"),
+    "forge": ("1.7.10", "1.12.2", "26.4"),
+    "neoforge": ("1.20.1", "1.20.4", "1.21.1", "26.4"),
     "quilt": ("1.19.2", "26.4"),
 }
 

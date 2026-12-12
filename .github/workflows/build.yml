@@ -61,6 +61,12 @@ jobs:
           grep -Fx "${{ matrix.metadata }}" "$RUNNER_TEMP/entries"
           unzip -p "${jars[0]}" "${{ matrix.metadata }}" > "$RUNNER_TEMP/metadata"
           if grep -F '${mod_id}' "$RUNNER_TEMP/metadata"; then exit 1; fi
+          if [[ -f mod-config.json ]]; then
+            grep -E '^wml/mod_[^/]+/Settings[.]class$' "$RUNNER_TEMP/entries"
+            if grep -Eq '^wml/mod_[^/]+/Menu[.]class$' "$RUNNER_TEMP/entries"; then
+              grep -F '"modmenu"' "$RUNNER_TEMP/metadata"
+            fi
+          fi
       - uses: actions/upload-artifact@v4
         if: vars.WML_UPLOAD_JARS == 'true'
         with:

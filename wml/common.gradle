@@ -44,14 +44,33 @@ roots.each { root ->
         sourceSets.main.resources.srcDir("${root}/${side}/resources")
     }
 }
+ext.wmlOptions = [compare:compareVersion, features:included.keySet(), fml:oldFml, earlyNeo:earlyNeo,
+                  context:'', registration:'', factory:'']
+tasks.register('wmlInfo') {
+    def summary = "${loader} ${mc} features: ${included.keySet()}"
+    doLast { println summary }
+}
+ 
+if (file('mod-config.json').exists()) apply from: 'wml/config/generate.gradle'
 def tokens = [mod_id:mod_id, mod_name:mod_name, mod_version:mod_version, mc:mc]
-if (earlyNeo || loader in ['forge','quilt']) {
+// Older template copies can still have a handwritten NeoForge initializer.
+def existingNeo = loader == 'neoforge' && !earlyNeo && file('src/neoforge/java/dev/example/NeoMod.java').exists()
+if (existingNeo && file('mod-config.json').exists()) {
+    def old = file('src/neoforge/java/dev/example/NeoMod.java').text.replaceAll(/\s+/, '')
+    if (!(old ==~ /packagedev\.example;importnet\.neoforged\.fml\.common\.Mod;@Mod\("[a-z0-9_]+"\)publicfinalclassNeoMod\{publicNeoMod\(\)\{Example\.init\(\);\}\}/)) {
+        throw new GradleException('Move custom NeoMod.java initialization into the shared initializer and remove the old NeoMod.java before enabling generated settings.')
+    }
+    sourceSets.main.java.exclude('dev/example/NeoMod.java')
+    existingNeo = false
+}
+if (!existingNeo && loader in ['forge','quilt','neoforge']) {
     tokens.mod_group = mod_group
     tokens.forge_major = earlyNeo ? '47' : gradle.wmlTarget.forge?.tokenize('.')?.first() ?: ''
     if (!project.hasProperty('wml_custom_adapter')) {
         def kind = earlyNeo ? 'forge' : (oldFml ? 'fml' : loader)
         def adapter = file("wml/adapters/$kind")
-        def substitutions = [mod_version:mod_version, fml:mc == '1.7.10' ? 'cpw.mods.fml' : 'net.minecraftforge.fml', mod_id:mod_id, initializer:findProperty('wml_initializer') ?: 'dev.example.Example']
+        def substitutions = [context:wmlOptions.context, registration:wmlOptions.registration,
+                             factory:wmlOptions.factory, mod_version:mod_version, fml:mc == '1.7.10' ? 'cpw.mods.fml' : 'net.minecraftforge.fml', mod_id:mod_id, initializer:findProperty('wml_initializer') ?: 'dev.example.Example']
         def generate = tasks.register('generateWmlEntry', Sync) {
             inputs.properties(substitutions)
             from(new File(adapter, 'java')) { expand(substitutions) }
@@ -70,9 +89,5 @@ tasks.named('processResources') {
         }
     }
     filesMatching(['mcmod.info', 'quilt.mod.json', 'META-INF/mods.toml', 'fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(tokens) }
-}
-tasks.register('wmlInfo') {
-    def summary = "${loader} ${mc} features: ${included.keySet()}"
-    doLast { println summary }
 }
 if (file('mod.gradle').exists()) apply from: 'mod.gradle'
