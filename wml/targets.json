@@ -1,0 +1,18 @@
+{
+  "1.21.1": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.1.268"},
+  "1.21.2": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.2.1-beta"},
+  "1.21.3": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.3.100"},
+  "1.21.4": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.4.161"},
+  "1.21.5": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.5.101"},
+  "1.21.6": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.6.20-beta"},
+  "1.21.7": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.7.25-beta"},
+  "1.21.8": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.8.57"},
+  "1.21.9": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.9.16-beta"},
+  "1.21.10": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.10.64"},
+  "1.21.11": {"java": 21, "remap": true, "fabric": "0.19.5", "neoforge": "21.11.48"},
+  "26.1": {"java": 25, "remap": false, "fabric": "0.19.5", "neoforge": "26.1.0.19-beta"},
+  "26.1.1": {"java": 25, "remap": false, "fabric": "0.19.5", "neoforge": "26.1.1.15-beta"},
+  "26.1.2": {"java": 25, "remap": false, "fabric": "0.19.5", "neoforge": "26.1.2.130"},
+  "26.2": {"java": 25, "remap": false, "fabric": "0.19.5", "neoforge": "26.2.0.95"},
+  "26.3": {"java": 25, "remap": false, "fabric": "0.19.5", "neoforge": "26.3.0.119"}
+}

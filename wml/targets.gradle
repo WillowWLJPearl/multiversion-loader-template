@@ -1,0 +1,9 @@
+def mc = settings.providers.gradleProperty('mc').get()
+def loader = settings.providers.gradleProperty('loader').get()
+def targets = new groovy.json.JsonSlurper().parse(new File(settingsDir, 'wml/targets.json'))
+def target = targets[mc]
+if (!target || !(loader in ['fabric', 'neoforge']) || !target[loader]) {
+    throw new GradleException("Unsupported target ${loader} ${mc}. See wml/targets.json")
+}
+gradle.ext.wmlTarget = target
+rootProject.buildFileName = "wml/${loader == 'fabric' && target.remap ? 'fabric-remap' : loader}.gradle"

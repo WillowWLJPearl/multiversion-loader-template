@@ -1,0 +1,45 @@
+group = mod_group
+version = mod_version
+base.archivesName = "${mod_id}-${loader}-${mc}"
+layout.buildDirectory.set(file("build/${loader}/${mc}"))
+java.toolchain.languageVersion = JavaLanguageVersion.of(gradle.wmlTarget.java as int)
+repositories { mavenCentral() }
+
+def compareVersion = { String a, String b ->
+    def x = a.tokenize('.').collect { it.toInteger() }
+    def y = b.tokenize('.').collect { it.toInteger() }
+    for (int i=0; i<Math.max(x.size(), y.size()); i++) {
+        int diff = (x[i] ?: 0) <=> (y[i] ?: 0)
+        if (diff) return diff
+    }
+    return 0
+}
+def included = [:]
+fileTree('features') { include '*/feature.json' }.files.sort().each { manifest ->
+    def f = new groovy.json.JsonSlurper().parse(manifest)
+    if ((!f.min || compareVersion(mc, f.min) >= 0) &&
+        (!f.max || compareVersion(mc, f.max) <= 0) &&
+        (!f.loaders || loader in f.loaders)) {
+        included[manifest.parentFile.name] = f
+    }
+}
+while (included.entrySet().removeIf { e ->
+    (e.value.requires ?: []).any { !included.containsKey(it) }
+}) { }
+def roots = ['src'] + included.keySet().collect { "features/$it" }
+roots.each { root ->
+    ['main', loader].each { side ->
+        sourceSets.main.java.srcDir("${root}/${side}/java")
+        sourceSets.main.resources.srcDir("${root}/${side}/resources")
+    }
+}
+def tokens = [mod_id:mod_id, mod_name:mod_name, mod_version:mod_version, mc:mc]
+tasks.named('processResources') {
+    inputs.properties(tokens)
+    filesMatching(['fabric.mod.json', 'META-INF/neoforge.mods.toml']) { expand(tokens) }
+}
+tasks.register('wmlInfo') {
+    def summary = "${loader} ${mc} features: ${included.keySet()}"
+    doLast { println summary }
+}
+if (file('mod.gradle').exists()) apply from: 'mod.gradle'
