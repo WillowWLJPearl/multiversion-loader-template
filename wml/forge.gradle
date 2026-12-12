@@ -7,7 +7,8 @@ def legacy = gradle.wmlTarget.java < 21
 if (legacy) apply plugin: 'net.minecraftforge.renamer'
 apply from: 'wml/common.gradle'
 minecraft {
-    mappings channel: 'official', version: project.mc
+    if (gradle.wmlTarget.mcp) mappings channel: 'stable', version: gradle.wmlTarget.mcp
+    else if (gradle.wmlTarget.remap) mappings channel: 'official', version: project.mc
 }
 repositories {
     minecraft.mavenizer(it)

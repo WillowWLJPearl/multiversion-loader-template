@@ -2,6 +2,7 @@ plugins { id 'net.fabricmc.fabric-loom-remap' version '1.17.21' }
 apply from: 'wml/common.gradle'
 dependencies {
     minecraft "com.mojang:minecraft:${mc}"
-    mappings loom.officialMojangMappings()
+    if (gradle.wmlTarget.yarn) mappings "net.fabricmc:yarn:${mc}+build.${gradle.wmlTarget.yarn}:v2"
+    else mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${gradle.wmlTarget.fabric}"
 }
