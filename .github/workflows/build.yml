@@ -1,24 +1,41 @@
 name: Build Minecraft mods
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      minecraft:
+        description: Minecraft release (leave empty for representative builds)
+        type: string
+      loader:
+        description: Loader (leave empty for all available loaders)
+        type: string
 permissions:
   contents: read
 jobs:
-  sync-test:
+  targets:
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: bash wml/test-sync.sh
+      - id: select
+        env:
+          MC: ${{ inputs.minecraft }}
+          LOADER: ${{ inputs.loader }}
+        run: |
+          args=(--ci)
+          if [[ -n "$MC" ]]; then args+=(--mc "$MC"); fi
+          if [[ -n "$LOADER" ]]; then args+=(--loader "$LOADER"); fi
+          matrix=$(python3 wml/matrix.py "${args[@]}")
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
   build:
+    needs: targets
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - {loader: fabric, mc: '1.7.10', metadata: 'fabric.mod.json'}
-          - {loader: fabric, mc: '1.14.2', metadata: 'fabric.mod.json'}
-          - {loader: fabric, mc: '1.14', metadata: 'fabric.mod.json'}
-          - {loader: fabric, mc: '26.4', metadata: 'fabric.mod.json'}
-          - {loader: quilt, mc: '26.4', metadata: 'quilt.mod.json'}
+      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -31,9 +48,7 @@ jobs:
           distribution: temurin
           java-version: ${{ startsWith(matrix.mc, '26.') && '25' || '21' }}
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.8.0'
-      - run: gradle -Pmc=${{ matrix.mc }} -Ploader=${{ matrix.loader }} wmlInfo build
+      - run: ./gradlew -Pmc=${{ matrix.mc }} -Ploader=${{ matrix.loader }} wmlInfo build
       - name: Check packaged mod
         run: |
           shopt -s nullglob
@@ -44,7 +59,8 @@ jobs:
           test -s "${jars[0]}"
           jar tf "${jars[0]}" > "$RUNNER_TEMP/entries"
           grep -Fx "${{ matrix.metadata }}" "$RUNNER_TEMP/entries"
-          ! unzip -p "${jars[0]}" "${{ matrix.metadata }}" | grep -F '${mod_id}'
+          unzip -p "${jars[0]}" "${{ matrix.metadata }}" > "$RUNNER_TEMP/metadata"
+          if grep -F '${mod_id}' "$RUNNER_TEMP/metadata"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: vars.WML_UPLOAD_JARS == 'true'
         with:
