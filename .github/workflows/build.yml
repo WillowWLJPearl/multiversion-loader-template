@@ -49,6 +49,8 @@ jobs:
           java-version: ${{ startsWith(matrix.mc, '26.') && '25' || '21' }}
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew -Pmc=${{ matrix.mc }} -Ploader=${{ matrix.loader }} wmlInfo build
+      - name: Verify client and server task graphs
+        run: ./gradlew -Pmc=${{ matrix.mc }} -Ploader=${{ matrix.loader }} runClient runServer --dry-run
       - name: Check packaged mod
         run: |
           shopt -s nullglob
